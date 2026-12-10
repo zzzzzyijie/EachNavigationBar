@@ -16,6 +16,10 @@ extension UINavigationController {
             didSet { UIViewController.methodSwizzling }
         }
         
+        /// Position the bar within the navigation container's safe width and
+        /// reserve its content height when UIKit presents a zero-height bar.
+        public var usesContainerSafeArea = false
+
         public var isHidden = false
         
         public var alpha: CGFloat = 1

@@ -27,7 +27,7 @@ open class EachNavigationBar: UINavigationBar {
             changed.insert(\.additionalHeight)
         }
         didSet {
-            frame.size.height = barHeight + _additionalHeight
+            frame.size.height = resolvedBarHeight + _additionalHeight
             viewController?.adjustsSafeAreaInsets()
         }
     }
@@ -271,22 +271,37 @@ extension EachNavigationBar {
     }
     
     var barMinY: CGFloat {
-        let window = window ?? UIApplication.shared.windows.first { $0.isKeyWindow }
+        if let superNavigationBar = superNavigationBar, superNavigationBar.frame.minY > 0 {
+            return superNavigationBar.frame.minY
+        }
         
-        return window?.safeAreaInsets.top ?? 0
+        let hostWindow = window ?? viewController?.viewIfLoaded?.window
+            ?? UIApplication.shared.windows.first { $0.isKeyWindow }
+        return hostWindow?.windowScene?.statusBarManager?.statusBarFrame.maxY ?? 0
     }
     
     func adjustsLayout() {
         guard let navigationBar = superNavigationBar else { return }
         
-        if automaticallyAdjustsPosition {
-            frame = navigationBar.frame
-            frame.origin.y = barMinY
+        var target = navigationBar.frame
+        if let container = viewController?.navigationController,
+           container._configuration.usesContainerSafeArea, let host = superview {
+            let safeFrame = container.view.safeAreaLayoutGuide.layoutFrame
+            let systemFrame = navigationBar.convert(navigationBar.bounds, to: container.view)
+            target = CGRect(x: safeFrame.minX,
+                            y: systemFrame.height > 0 ? systemFrame.minY : safeFrame.minY,
+                            width: safeFrame.width, height: systemFrame.height)
+            target = container.view.convert(target, to: host)
         } else {
-            frame.size = navigationBar.frame.size
+            target.origin.y = barMinY
         }
-        
-        frame.size.height = navigationBar.frame.height + _additionalHeight
+        target.size.height = resolvedBarHeight + _additionalHeight
+        if !automaticallyAdjustsPosition {
+            target.origin = frame.origin
+        }
+        if frame != target {
+            frame = target
+        }
     }
 }
 
@@ -311,19 +326,25 @@ private extension EachNavigationBar {
         return prefersLargeTitles && viewController?._navigationItem.largeTitleDisplayMode != .never
     }
     
-    var barHeight: CGFloat {
-        superNavigationBar?.frame.height ?? .navigationBarHeight
+    var resolvedBarHeight: CGFloat {
+        let height = superNavigationBar?.frame.height ?? .navigationBarHeight
+        if height == 0, viewController?.navigationController?._configuration.usesContainerSafeArea == true {
+            return .navigationBarHeight
+        }
+        return height
     }
     
     func _layoutSubviews() {
         guard let background = subviews.first else { return }
         background.alpha = _alpha
         background.clipsToBounds = isShadowHidden
+        let top = viewController?.navigationController?._configuration.usesContainerSafeArea == true
+            ? frame.minY - (superview?.bounds.minY ?? 0) : barMinY
         background.frame = CGRect(
             x: 0,
-            y: -barMinY,
+            y: -max(0, top),
             width: bounds.width,
-            height: bounds.height + barMinY
+            height: bounds.height + max(0, top)
         )
         
         adjustsLayoutMargins()

@@ -33,6 +33,9 @@ extension UINavigationController {
         guard _configuration.isEnabled else { return }
         
         topViewController?._navigationBar.adjustsLayout()
+        if _configuration.usesContainerSafeArea {
+            topViewController?.adjustsSafeAreaInsets()
+        }
     }
     
     func sendNavigationBarToBack() {
