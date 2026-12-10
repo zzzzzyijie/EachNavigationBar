@@ -52,12 +52,14 @@ extension UIViewController {
     @objc private func navigation_setNeedsStatusBarAppearanceUpdate() {
         navigation_setNeedsStatusBarAppearanceUpdate()
         
+        guard isNavigationBarEnabled else { return }
         adjustsNavigationBarLayout()
     }
     
     @objc private func navigation_viewDidLayoutSubviews() {
         navigation_viewDidLayoutSubviews()
         
+        guard isNavigationBarEnabled else { return }
         view.bringSubviewToFront(_navigationBar)
     }
 }

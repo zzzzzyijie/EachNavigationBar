@@ -72,21 +72,22 @@ extension UIViewController {
     }
     
     func adjustsSafeAreaInsets() {
+        guard let host = viewIfLoaded, _navigationBar.superview === host else { return }
         let height = _navigationBar.additionalView?.frame.height ?? 0
         let extra = _navigationBar._additionalHeight + height
         let top: CGFloat
         if let container = navigationController, container._configuration.usesContainerSafeArea {
             if _navigationBar.isHidden {
                 top = 0
-            } else if container.navigationBar.bounds.height == 0, _navigationBar.superview === view {
-                let baseTop = view.safeAreaInsets.top - additionalSafeAreaInsets.top
-                let bottom = _navigationBar.frame.maxY - view.bounds.minY + height
+            } else if container.navigationBar.bounds.height == 0 {
+                let baseTop = host.safeAreaInsets.top - additionalSafeAreaInsets.top
+                let bottom = _navigationBar.frame.maxY - host.bounds.minY + height
                 top = max(extra, bottom - baseTop)
             } else {
                 top = extra
             }
         } else {
-            top = _navigationBar.isHidden ? -view.safeAreaInsets.top : extra
+            top = _navigationBar.isHidden ? -host.safeAreaInsets.top : extra
         }
         if additionalSafeAreaInsets.top != top {
             additionalSafeAreaInsets.top = top

@@ -286,19 +286,24 @@ extension EachNavigationBar {
         var target = navigationBar.frame
         if let container = viewController?.navigationController,
            container._configuration.usesContainerSafeArea, let host = superview {
-            let safeFrame = container.view.safeAreaLayoutGuide.layoutFrame
-            let systemFrame = navigationBar.convert(navigationBar.bounds, to: container.view)
-            target = CGRect(x: safeFrame.minX,
-                            y: systemFrame.height > 0 ? systemFrame.minY : safeFrame.minY,
-                            width: safeFrame.width, height: systemFrame.height)
-            target = container.view.convert(target, to: host)
-        } else {
+            // Keep the bar attached to the page as it slides during a push or pop.
+            let safeFrame = host.safeAreaLayoutGuide.layoutFrame
+            target.origin.x = safeFrame.minX
+            target.size.width = safeFrame.width
+            if !automaticallyAdjustsPosition {
+                target.origin.y = frame.minY
+            } else if navigationBar.bounds.height > 0 {
+                target.origin.y = navigationBar.convert(navigationBar.bounds, to: host).minY
+            } else {
+                let containerSafeFrame = container.view.safeAreaLayoutGuide.layoutFrame
+                target.origin.y = container.view.convert(containerSafeFrame, to: host).minY
+            }
+        } else if automaticallyAdjustsPosition {
             target.origin.y = barMinY
-        }
-        target.size.height = resolvedBarHeight + _additionalHeight
-        if !automaticallyAdjustsPosition {
+        } else {
             target.origin = frame.origin
         }
+        target.size.height = resolvedBarHeight + _additionalHeight
         if frame != target {
             frame = target
         }

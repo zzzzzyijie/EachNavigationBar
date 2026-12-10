@@ -70,7 +70,7 @@ extension UIViewController {
         }
         
         let navigationItem = EachNavigationItem(viewController: self)
-        navigationItem.copy(by: navigationItem)
+        navigationItem.copy(by: self.navigationItem)
         
         withUnsafePointer(to: &AssociatedKeys.navigationItem) {
             objc_setAssociatedObject(
