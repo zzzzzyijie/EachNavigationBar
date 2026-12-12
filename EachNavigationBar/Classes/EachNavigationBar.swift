@@ -307,6 +307,10 @@ extension EachNavigationBar {
         if frame != target {
             frame = target
         }
+        // The host can resize without changing the width of its safe area.
+        if viewController?.navigationController?._configuration.usesContainerSafeArea == true {
+            setNeedsLayout()
+        }
     }
 }
 
@@ -343,14 +347,20 @@ private extension EachNavigationBar {
         guard let background = subviews.first else { return }
         background.alpha = _alpha
         background.clipsToBounds = isShadowHidden
-        let top = viewController?.navigationController?._configuration.usesContainerSafeArea == true
-            ? frame.minY - (superview?.bounds.minY ?? 0) : barMinY
-        background.frame = CGRect(
-            x: 0,
-            y: -max(0, top),
-            width: bounds.width,
-            height: bounds.height + max(0, top)
-        )
+        // Only the background extends under side insets. Keep controls and hit testing
+        // within the bar, in the coordinate space of the transitioning page.
+        var rect = bounds
+        if viewController?.navigationController?._configuration.usesContainerSafeArea == true,
+           let host = superview, !host.bounds.isEmpty {
+            let page = convert(host.bounds, from: host)
+            rect.origin.x = page.minX
+            rect.size.width = page.width
+            rect.origin.y = min(bounds.minY, page.minY)
+        } else {
+            rect.origin.y = -max(0, barMinY)
+        }
+        rect.size.height = bounds.maxY - rect.minY
+        background.frame = rect
         
         adjustsLayoutMargins()
     }
