@@ -287,7 +287,10 @@ extension EachNavigationBar {
         if let container = viewController?.navigationController,
            container._configuration.usesContainerSafeArea, let host = superview {
             // Keep the bar attached to the page as it slides during a push or pop.
-            let safeFrame = host.safeAreaLayoutGuide.layoutFrame
+            // A page can receive viewWillAppear before its own insets are populated.
+            let safeFrame = host.window == nil && host.bounds.size == container.view.bounds.size
+                ? container.view.safeAreaLayoutGuide.layoutFrame
+                : host.safeAreaLayoutGuide.layoutFrame
             target.origin.x = safeFrame.minX
             target.size.width = safeFrame.width
             if !automaticallyAdjustsPosition {
@@ -295,8 +298,10 @@ extension EachNavigationBar {
             } else if navigationBar.bounds.height > 0 {
                 target.origin.y = navigationBar.convert(navigationBar.bounds, to: host).minY
             } else {
-                let containerSafeFrame = container.view.safeAreaLayoutGuide.layoutFrame
-                target.origin.y = container.view.convert(containerSafeFrame, to: host).minY
+                let top = container.view.bounds.minY + container.view.safeAreaInsets.top
+                target.origin.y = host.window == nil
+                    ? host.bounds.minY + container.view.safeAreaInsets.top
+                    : container.view.convert(CGPoint(x: 0, y: top), to: host).y
             }
         } else if automaticallyAdjustsPosition {
             target.origin.y = barMinY

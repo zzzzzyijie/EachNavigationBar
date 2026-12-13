@@ -63,6 +63,10 @@ extension UIViewController {
         guard let navigationBar = navigationController?.navigationBar else { return }
         navigationBar.barStyle = _navigationBar.superBarStyle
         navigationBar.isHidden = _navigationBar.isHidden
+        if navigationController?._configuration.usesContainerSafeArea == true {
+            // Position the incoming bar before UIKit lays out the page for the transition.
+            _navigationBar.adjustsLayout()
+        }
         adjustsSafeAreaInsets()
         navigationItem.title = _navigationItem.title
         navigationItem.largeTitleDisplayMode = _navigationItem.largeTitleDisplayMode
@@ -80,9 +84,20 @@ extension UIViewController {
             if _navigationBar.isHidden {
                 top = 0
             } else if container.navigationBar.bounds.height == 0 {
-                let baseTop = host.safeAreaInsets.top - additionalSafeAreaInsets.top
-                let bottom = _navigationBar.frame.maxY - host.bounds.minY + height
-                top = max(extra, bottom - baseTop)
+                // During a push, the host may not yet reflect the last additional inset.
+                // Measure both bars in the container instead of feeding that inset back in.
+                guard let parent = container.viewIfLoaded else { return }
+                let systemBar = container.navigationBar
+                let systemBottom = systemBar.convert(systemBar.bounds, to: parent).maxY
+                let safeTop = parent.bounds.minY + parent.safeAreaInsets.top
+                let contentTop = max(safeTop, systemBottom)
+                let barBottom: CGFloat
+                if _navigationBar.automaticallyAdjustsPosition {
+                    barBottom = safeTop + CGFloat.navigationBarHeight + extra
+                } else {
+                    barBottom = host.convert(_navigationBar.frame, to: parent).maxY + height
+                }
+                top = max(extra, barBottom - contentTop)
             } else {
                 top = extra
             }
